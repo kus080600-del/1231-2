@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <!-- PWA / iOS App 設置 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="365儲蓄">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2150/2150150.png">
+
+    <title>365天優雅儲蓄大挑戰 | AI 版</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Noto+Serif+TC:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --primary-bg: #F0F8FF; 
+            --accent-gold: #D4AF37; 
+            --text-color: #2C3E50;
+            --modal-bg: rgba(255, 255, 255, 0.98);
+            --ai-glow: #e0f2fe;
+        }
+
+        * { 
+            box-sizing: border-box; 
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+        }
+        
+        body {
+            margin: 0; padding: 0;
+            background-color: var(--primary-bg);
+            color: var(--text-color);
+            font-family: 'Noto Serif TC', serif;
+            display: flex; flex-direction: column; align-items: center;
+            min-height: 100vh;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        header {
+            width: 100%; padding: 40px 20px 20px; text-align: center;
+            background: linear-gradient(to bottom, #E6F3FF, var(--primary-bg));
+            border-bottom: 2px solid var(--accent-gold);
+        }
+
+        h1 {
+            font-family: 'Playfair Display', serif; font-size: 1.8rem;
+            margin: 0; color: var(--accent-gold); letter-spacing: 2px;
+        }
+
+        .stats-container {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+            width: 90%; max-width: 500px; margin-top: 15px;
+        }
+
+        .stat-card {
+            background: white; padding: 12px; border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            border: 1px solid rgba(212, 175, 55, 0.3); text-align: center;
+        }
+
+        .stat-value { font-size: 1.2rem; font-weight: bold; display: block; }
+        .stat-label { font-size: 0.7rem; color: #7F8C8D; }
+
+        .wish-section {
+            width: 90%; max-width: 500px; margin: 15px 0;
+            background: white; padding: 15px; border-radius: 15px;
+            border: 2px double var(--accent-gold);
+            position: relative;
+        }
+
+        .wish-input-group { margin-bottom: 10px; }
+        input {
+            width: 100%; padding: 10px; margin-top: 5px;
+            border: 1px solid #ddd; border-radius: 8px; font-family: inherit;
+            font-size: 1rem;
+        }
+
+        .progress-bar-bg {
+            width: 100%; height: 10px; background: #ECF0F1;
+            border-radius: 5px; overflow: hidden; margin-top: 10px;
+        }
+
+        .progress-bar-fill {
+            height: 100%; background: linear-gradient(90deg, #D4AF37, #F1C40F);
+            width: 0%; transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* ✨ AI 按鈕樣式 */
+        .ai-button {
+            background: linear-gradient(135deg, #6366f1, #a855f7);
+            color: white; border: none; padding: 8px 15px;
+            border-radius: 20px; font-size: 0.75rem; cursor: pointer;
+            margin-top: 10px; display: inline-flex; align-items: center;
+            gap: 5px; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+            transition: all 0.3s;
+        }
+        .ai-button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .grid-container {
+            display: grid; grid-template-columns: repeat(6, 1fr);
+            gap: 6px; width: 95%; max-width: 600px; padding: 15px;
+            padding-bottom: 150px;
+        }
+
+        .card-small {
+            aspect-ratio: 1; background: white; border-radius: 4px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.65rem; font-weight: bold; color: var(--accent-gold);
+            border: 1px solid rgba(212, 175, 55, 0.2); cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        .card-small.completed {
+            background: linear-gradient(135deg, #D4AF37, #B8860B);
+            color: white; border: none; font-size: 0.55rem;
+        }
+
+        /* 彈出大卡片 */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.7); display: none;
+            justify-content: center; align-items: center; z-index: 1000;
+            backdrop-filter: blur(8px);
+        }
+
+        .big-card {
+            width: 85%; max-width: 320px; background: var(--modal-bg);
+            border-radius: 25px; border: 3px solid var(--accent-gold);
+            padding: 25px; text-align: center; position: relative;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            transform: translateY(30px); opacity: 0; transition: all 0.4s ease;
+            max-height: 80vh; overflow-y: auto;
+        }
+
+        .modal-overlay.active { display: flex; }
+        .modal-overlay.active .big-card { transform: translateY(0); opacity: 1; }
+
+        .amount-display {
+            font-size: 3rem; font-weight: bold; margin: 10px 0;
+            color: var(--text-color); border-bottom: 1px solid #EEE; padding-bottom: 10px;
+        }
+
+        .info-box { text-align: left; margin-top: 15px; font-size: 0.85rem; line-height: 1.5; }
+        .info-tag {
+            display: inline-block; background: var(--accent-gold); color: white;
+            padding: 2px 8px; border-radius: 4px; font-size: 0.65rem; margin-bottom: 5px;
+        }
+
+        .ai-content {
+            background: var(--ai-glow); padding: 10px; border-radius: 10px;
+            font-size: 0.8rem; border-left: 3px solid #6366f1; margin-top: 10px;
+            color: #4338ca;
+        }
+
+        .btn-confirm {
+            margin-top: 20px; width: 100%; padding: 15px;
+            background: var(--accent-gold); color: white; border: none;
+            border-radius: 50px; font-weight: bold; font-size: 1rem;
+        }
+
+        .controls { 
+            position: fixed; bottom: 30px; 
+            width: 100%; display: flex; justify-content: center;
+            padding-bottom: env(safe-area-inset-bottom);
+            gap: 10px;
+        }
+        
+        .btn-reset {
+            background: rgba(255,255,255,0.8); color: #E74C3C; 
+            border: 1px solid #E74C3C;
+            padding: 8px 15px; border-radius: 20px; font-size: 0.7rem;
+            backdrop-filter: blur(5px);
+        }
+
+        /* 載入動畫 */
+        .loading-dots:after {
+            content: '.';
+            animation: dots 1.5s steps(5, end) infinite;
+        }
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60% { content: '...'; }
+            80%, 100% { content: ''; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>L'Épargne 365 ✨</h1>
+        <div class="stats-container">
+            <div class="stat-card">
+                <span class="stat-label">累積儲蓄</span>
+                <span id="total-savings" class="stat-value">$0</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">挑戰天數</span>
+                <span id="total-days" class="stat-value">0/365</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="wish-section">
+        <div class="wish-input-group">
+            <label class="stat-label">✦ 夢想目標</label>
+            <input type="text" id="wish-name" placeholder="你想實現的夢想？">
+        </div>
+        <div class="wish-input-group">
+            <label class="stat-label">✦ 目標金額</label>
+            <input type="number" id="wish-target" placeholder="輸入金額">
+        </div>
+        <div class="progress-bar-bg">
+            <div id="progress-fill" class="progress-bar-fill"></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <button class="ai-button" id="ai-planner-btn" onclick="askAiPlanner()">✨ AI 願望規劃師</button>
+            <span style="font-size: 0.7rem; color: var(--accent-gold);" id="progress-text">0%</span>
+        </div>
+        <div id="ai-planner-result" class="ai-content" style="display:none; margin-top:15px;"></div>
+    </div>
+
+    <div class="grid-container" id="grid"></div>
+
+    <!-- 大卡片彈窗 -->
+    <div class="modal-overlay" id="modal">
+        <div class="big-card">
+            <div style="color: var(--accent-gold); font-size: 1.1rem; font-weight: bold;">✦ 幸運抽取 ✦</div>
+            <div class="amount-display" id="modal-amount">$0</div>
+            
+            <div class="info-box">
+                <div><span class="info-tag">心靈語錄</span></div>
+                <div id="modal-quote" style="margin-bottom: 12px; color: #5D6D7E; font-style: italic;"></div>
+                
+                <div><span class="info-tag">幸運小撇步</span></div>
+                <div id="modal-tip" style="color: #2C3E50;"></div>
+
+                <div id="ai-bonus-section" style="display:none;">
+                    <div><span class="info-tag" style="background:#6366f1">✨ AI 專屬祝福</span></div>
+                    <div id="modal-ai-msg" class="ai-content"></div>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:10px; margin-top:20px;">
+                <button class="ai-button" id="ai-bless-btn" onclick="askAiBlessing()" style="flex:1">✨ 生成專屬祝福</button>
+                <button class="btn-confirm" onclick="closeModal()" style="flex:1; margin-top:0">收下與儲存</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="control
